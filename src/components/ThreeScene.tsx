@@ -1,72 +1,96 @@
+import React, { useRef } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
-import { Float, MeshDistortMaterial, Sphere, OrbitControls, PerspectiveCamera, Text3D, Center } from '@react-three/drei';
-import { useRef } from 'react';
+import { Float, MeshDistortMaterial, PerspectiveCamera, OrbitControls, Sphere } from '@react-three/drei';
 import * as THREE from 'three';
 
-function HospitalLogo3D() {
-  const meshRef = useRef<THREE.Group>(null);
-  
+const MedicalCore = () => {
+  const meshRef = useRef<THREE.Mesh>(null);
+  const wireframeRef = useRef<THREE.Mesh>(null);
+  const particlesRef = useRef<THREE.Points>(null);
+
   useFrame((state) => {
+    const time = state.clock.getElapsedTime();
     if (meshRef.current) {
-      meshRef.current.rotation.y = Math.sin(state.clock.getElapsedTime()) * 0.5;
-      meshRef.current.position.y = Math.sin(state.clock.getElapsedTime() * 2) * 0.2;
+      meshRef.current.rotation.x = time * 0.2;
+      meshRef.current.rotation.y = time * 0.3;
+    }
+    if (wireframeRef.current) {
+      wireframeRef.current.rotation.x = time * -0.1;
+      wireframeRef.current.rotation.y = time * -0.2;
+    }
+    if (particlesRef.current) {
+      particlesRef.current.rotation.y = time * 0.05;
     }
   });
 
   return (
-    <group ref={meshRef}>
-      {/* 3D Medical Cross with Glossy Material */}
-      <mesh>
-        <boxGeometry args={[1, 3, 0.8]} />
-        <meshStandardMaterial color="#10b981" metalness={0.8} roughness={0.2} />
-      </mesh>
-      <mesh rotation={[0, 0, Math.PI / 2]}>
-        <boxGeometry args={[1, 3, 0.8]} />
-        <meshStandardMaterial color="#10b981" metalness={0.8} roughness={0.2} />
-      </mesh>
-      
-      {/* Outer Glow Ring */}
-      <mesh rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[2.5, 0.05, 16, 100]} />
-        <meshBasicMaterial color="#34d399" transparent opacity={0.3} />
-      </mesh>
+    <group>
+      <Float speed={2} rotationIntensity={1} floatIntensity={2}>
+        {/* Inner Glowing Core */}
+        <Sphere args={[1.5, 64, 64]} ref={meshRef}>
+          <MeshDistortMaterial
+            color="#10b981"
+            attach="material"
+            distort={0.4}
+            speed={4}
+            roughness={0}
+            metalness={1}
+            emissive="#10b981"
+            emissiveIntensity={0.5}
+          />
+        </Sphere>
+
+        {/* Outer Wireframe Shell */}
+        <Sphere args={[2.2, 32, 32]} ref={wireframeRef}>
+          <meshPhongMaterial
+            color="#34d399"
+            wireframe
+            transparent
+            opacity={0.15}
+            shininess={100}
+          />
+        </Sphere>
+
+        {/* Pulsing Aura */}
+        <mesh>
+          <sphereGeometry args={[2.5, 32, 32]} />
+          <meshBasicMaterial color="#10b981" transparent opacity={0.05} />
+        </mesh>
+      </Float>
+
+      {/* Floating Particles/Points */}
+      <points ref={particlesRef}>
+        <sphereGeometry args={[6, 64, 64]} />
+        <pointsMaterial 
+          color="#10b981" 
+          size={0.03} 
+          transparent 
+          opacity={0.3} 
+          sizeAttenuation 
+        />
+      </points>
     </group>
   );
-}
-
-function FloatingShape({ color, position, speed = 1 }: { color: string; position: [number, number, number]; speed?: number }) {
-  return (
-    <Float speed={speed} rotationIntensity={1.5} floatIntensity={2}>
-      <Sphere args={[0.5, 32, 32]} position={position}>
-        <MeshDistortMaterial
-          color={color}
-          speed={speed}
-          distort={0.4}
-          radius={0.5}
-          metalness={0.9}
-          roughness={0.1}
-        />
-      </Sphere>
-    </Float>
-  );
-}
+};
 
 export default function ThreeScene() {
   return (
-    <div className="w-full h-full min-h-[500px]">
+    <div className="w-full h-full min-h-[400px]">
       <Canvas shadows dpr={[1, 2]}>
-        <PerspectiveCamera makeDefault position={[0, 0, 7]} />
-        <ambientLight intensity={0.2} />
-        <spotLight position={[10, 10, 10]} angle={0.15} penumbra={1} intensity={2} color="#10b981" />
-        <pointLight position={[-10, -10, -10]} intensity={1} color="#34d399" />
-        
-        <HospitalLogo3D />
-        
-        <FloatingShape color="#34d399" position={[-4, 2, -2]} speed={2} />
-        <FloatingShape color="#10b981" position={[4, -2, -1]} speed={1.5} />
-        <FloatingShape color="#059669" position={[-5, -1, 2]} speed={2.5} />
-        
-        <OrbitControls enableZoom={false} autoRotate autoRotateSpeed={0.3} />
+        <PerspectiveCamera makeDefault position={[0, 0, 8]} />
+        <OrbitControls enableZoom={false} enablePan={false} />
+        <ambientLight intensity={0.4} />
+        <pointLight position={[10, 10, 10]} intensity={2} color="#10b981" />
+        <pointLight position={[-10, -10, -10]} intensity={1.5} color="#3b82f6" />
+        <spotLight 
+          position={[0, 10, 0]} 
+          angle={0.3} 
+          penumbra={1} 
+          intensity={3} 
+          color="#fff" 
+          castShadow 
+        />
+        <MedicalCore />
       </Canvas>
     </div>
   );
